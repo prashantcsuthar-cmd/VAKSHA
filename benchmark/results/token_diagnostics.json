@@ -1,0 +1,40 @@
+{
+  "note": "UTF-8 byte/word fertility proxy (not exact Gemma 4 SentencePiece tokenizer) + measured API neurons.",
+  "languages": {
+    "en": {
+      "n": 40,
+      "avg_chars": 64.88,
+      "avg_words": 11.32,
+      "avg_utf8_bytes": 64.88,
+      "bytes_per_char": 1.0,
+      "bytes_per_word": 5.81
+    },
+    "kn": {
+      "n": 40,
+      "avg_chars": 68.9,
+      "avg_words": 8.5,
+      "avg_utf8_bytes": 186.3,
+      "bytes_per_char": 2.7,
+      "bytes_per_word": 22.34
+    },
+    "kanglish": {
+      "n": 40,
+      "avg_chars": 61.73,
+      "avg_words": 9.35,
+      "avg_utf8_bytes": 61.73,
+      "bytes_per_char": 1.0,
+      "bytes_per_word": 6.65
+    }
+  },
+  "measured_neurons": {
+    "A_direct_en": 8.13,
+    "A_direct_kn": 11.77,
+    "A_direct_kanglish": 11.73,
+    "B_naive_guard_en": 16.64,
+    "B_naive_guard_kn": 22.12,
+    "B_naive_guard_kanglish": 20.22,
+    "C_vaksha_en": 11.22,
+    "C_vaksha_kn": 15.0,
+    "C_vaksha_kanglish": 12.1
+  }
+}
