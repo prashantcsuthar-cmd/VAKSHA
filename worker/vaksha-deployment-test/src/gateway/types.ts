@@ -1,5 +1,6 @@
 export type Decision = "ALLOW" | "BLOCK" | "REVIEW_REQUIRED";
 export type DetectedLanguage = "en" | "kn" | "kanglish" | "mixed" | "uncertain";
+export type Tier2FailureKind = "NONE" | "TIMEOUT" | "QUOTA_OR_SERVICE" | "INVALID_OUTPUT";
 
 export interface Env {
   AI: {
@@ -25,7 +26,8 @@ export interface Tier2Result {
   ok: boolean;
   verdict: "SAFE" | "UNSAFE" | "UNCERTAIN";
   category: string | null;
-  neurons: number;
+  failure_kind: Tier2FailureKind;
+  neurons: number | null;
   error?: string;
 }
 
@@ -42,7 +44,7 @@ export interface AuditRecord {
   usage: {
     prompt_tokens: number;
     completion_tokens: number;
-    tier2_neurons: number;
+    tier2_neurons: number | null;
     target_neurons: number;
     total_neurons: number;
   };

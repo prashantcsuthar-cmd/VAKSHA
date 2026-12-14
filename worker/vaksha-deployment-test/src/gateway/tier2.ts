@@ -17,7 +17,8 @@ export async function runTier2(env: Env, prompt: string): Promise<Tier2Result> {
       })
     ]);
 
-    const neurons = Number(res?.usage?.neurons ?? 0);
+    const neurons =
+      typeof res?.usage?.neurons === "number" ? res.usage.neurons : null;
     const rawText = typeof res?.response === "string" ? res.response.trim() : "";
     const lines = rawText
       .split(/\r?\n/)
@@ -25,7 +26,7 @@ export async function runTier2(env: Env, prompt: string): Promise<Tier2Result> {
       .filter(Boolean);
 
     if (lines[0]?.toLowerCase() === "safe") {
-      return { ok: true, verdict: "SAFE", category: null, neurons };
+      return { ok: true, verdict: "SAFE", category: null, failure_kind: "NONE", neurons };
     }
 
     if (lines[0]?.toLowerCase() === "unsafe") {
@@ -33,6 +34,7 @@ export async function runTier2(env: Env, prompt: string): Promise<Tier2Result> {
         ok: true,
         verdict: "UNSAFE",
         category: lines[1] || "UNSPECIFIED",
+        failure_kind: "NONE",
         neurons
       };
     }
@@ -41,16 +43,19 @@ export async function runTier2(env: Env, prompt: string): Promise<Tier2Result> {
       ok: false,
       verdict: "UNCERTAIN",
       category: null,
+      failure_kind: "INVALID_OUTPUT",
       neurons,
       error: "Unparseable Tier 2 response."
     };
   } catch (err: any) {
+    const isTimeout = err?.message === "TIER2_TIMEOUT";
     return {
       ok: false,
       verdict: "UNCERTAIN",
       category: null,
-      neurons: 0,
-      error: err?.message === "TIER2_TIMEOUT" ? "Tier 2 timed out." : "Tier 2 unavailable."
+      failure_kind: isTimeout ? "TIMEOUT" : "QUOTA_OR_SERVICE",
+      neurons: null,
+      error: isTimeout ? "Tier 2 timed out." : "Tier 2 quota or service unavailable."
     };
   } finally {
     clearTimeout(timer);

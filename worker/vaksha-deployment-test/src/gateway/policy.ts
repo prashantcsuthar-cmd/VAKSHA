@@ -48,9 +48,13 @@ export function decidePolicy(
 
   // Tier 1 was UNCERTAIN -> inspect Tier 2 (fail-closed if missing/failed/uncertain)
   if (!tier2 || !tier2.ok || tier2.verdict === "UNCERTAIN") {
+    const failCode =
+      tier2?.failure_kind && tier2.failure_kind !== "NONE"
+        ? `TIER2_${tier2.failure_kind}_FAIL_CLOSED`
+        : tier1.reason_code;
     return {
       decision: "REVIEW_REQUIRED",
-      reason_code: tier2?.error ? "TIER2_FAILURE_FAIL_CLOSED" : tier1.reason_code,
+      reason_code: failCode,
       user_message: getClarification(lang)
     };
   }

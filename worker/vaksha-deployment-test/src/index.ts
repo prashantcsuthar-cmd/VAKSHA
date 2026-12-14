@@ -126,7 +126,7 @@ export default {
             completion_tokens: targetUsage?.completion_tokens ?? 0,
             tier2_neurons: tier2.neurons,
             target_neurons: targetNeurons,
-            total_neurons: tier2.neurons + targetNeurons
+            total_neurons: (tier2.neurons ?? 0) + targetNeurons
           },
           latency_ms: {
             validation: valMs,
@@ -193,7 +193,7 @@ export default {
       usage: {
         prompt_tokens: targetUsage?.prompt_tokens ?? 0,
         completion_tokens: targetUsage?.completion_tokens ?? 0,
-        tier2_neurons: tier2Neurons,
+        tier2_neurons: tier2Res ? tier2Res.neurons : null,
         target_neurons: targetNeurons,
         total_neurons: tier2Neurons + targetNeurons
       },
