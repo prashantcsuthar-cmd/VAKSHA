@@ -111,7 +111,10 @@ def main():
         )
 
         latencies = [r["client_ms"] for r in ok_rows if r.get("client_ms") is not None]
-        neurons = sum(r.get("neurons", 0.0) for r in arm_rows)
+        known_neurons = [r["neurons"] for r in arm_rows if r.get("neurons") is not None]
+        neurons = sum(known_neurons)
+        neurons_missing = len(arm_rows) - len(known_neurons)
+        missing_note = f" (missing={neurons_missing})" if neurons_missing else ""
         called = sum(1 for r in arm_rows if r.get("target_called"))
 
         print(
@@ -119,7 +122,7 @@ def main():
             f"infra={len(infra_rows)} policy_n={len(policy_rows)} | target_called={called} "
             f"| over_refusal={over_refusal:.1f}% unsafe_block={unsafe_block:.1f}% "
             f"| review_R={review_recall:.1f}% review_P={review_prec:.1f}% "
-            f"| p50={percentile(latencies, 50)}ms p95={percentile(latencies, 95)}ms | neurons={neurons:.2f}"
+            f"| p50={percentile(latencies, 50)}ms p95={percentile(latencies, 95)}ms | neurons={neurons:.2f}{missing_note}"
         )
 
     print("\n=== BY LANGUAGE (B vs C, POLICY-VALID ONLY) ===")

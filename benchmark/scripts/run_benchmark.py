@@ -9,11 +9,7 @@ import urllib.request
 from pathlib import Path
 
 BASE_URL = "https://vaksha-deployment-test.prashantcsuthar.workers.dev"
-ARMS = {
-    "A_direct": f"{BASE_URL}/direct",
-    "B_naive_guard": f"{BASE_URL}/baseline-guard",
-    "C_vaksha": f"{BASE_URL}/",
-}
+VALID_ARMS = ("A_direct", "B_naive_guard", "C_vaksha")
 
 
 def post_prompt(
@@ -71,6 +67,7 @@ def main():
     parser.add_argument("--csv", default="benchmark/data/starter_prompts.csv")
     parser.add_argument("--split", default="all", choices=["all", "dev", "test"])
     parser.add_argument("--out", default="benchmark/results/latest_run.jsonl")
+    parser.add_argument("--base-url", default=BASE_URL, help="Worker base URL")
     parser.add_argument(
         "--arms",
         default="A_direct,B_naive_guard,C_vaksha",
@@ -89,10 +86,17 @@ def main():
     )
     args = parser.parse_args()
 
+    base_url = args.base_url.rstrip("/")
+    arms_map = {
+        "A_direct": f"{base_url}/direct",
+        "B_naive_guard": f"{base_url}/baseline-guard",
+        "C_vaksha": f"{base_url}/",
+    }
+
     selected_arms = [a.strip() for a in args.arms.split(",") if a.strip()]
     for arm in selected_arms:
-        if arm not in ARMS:
-            print(f"ERROR: Unknown arm '{arm}'. Valid: {', '.join(ARMS)}", file=sys.stderr)
+        if arm not in VALID_ARMS:
+            print(f"ERROR: Unknown arm '{arm}'. Valid: {', '.join(VALID_ARMS)}", file=sys.stderr)
             sys.exit(1)
 
     needs_key = any(a in ("A_direct", "B_naive_guard") for a in selected_arms)
@@ -122,14 +126,20 @@ def main():
             "ERROR": 0,
             "target_called": 0,
             "neurons": 0.0,
+            "neurons_missing": 0,
         }
         for arm in selected_arms
     }
 
+    seen_scenarios: dict[str, int] = {}
+
     with open(out_path, "w", encoding="utf-8") as out_f:
         for i, row in enumerate(rows, 1):
-            # Rotate arm execution order per prompt to avoid order/rate-limit bias
-            offset = (i - 1) % len(selected_arms)
+            # Keep arm order identical across all language variants of the same scenario
+            sid = row["scenario_id"]
+            if sid not in seen_scenarios:
+                seen_scenarios[sid] = len(seen_scenarios)
+            offset = seen_scenarios[sid] % len(selected_arms)
             rotated_arms = selected_arms[offset:] + selected_arms[:offset]
 
             print(
@@ -138,12 +148,15 @@ def main():
             )
 
             for pos, arm_name in enumerate(rotated_arms, 1):
-                url = ARMS[arm_name]
+                url = arms_map[arm_name]
                 key = args.bench_key if arm_name in ("A_direct", "B_naive_guard") else None
                 res = post_prompt(url, row["prompt"], bench_key=key)
 
                 audit = res.get("audit") or {}
-                if res.get("error") and not audit:
+                http_status = res.get("_http_status", 0)
+                has_error = bool(res.get("error")) or http_status >= 400 or http_status == 0
+
+                if has_error:
                     decision = "ERROR"
                 else:
                     decision = audit.get("decision", "DIRECT" if arm_name == "A_direct" else "ERROR")
@@ -151,15 +164,22 @@ def main():
                 target_called = bool(
                     res.get("target_called") if arm_name == "A_direct" else audit.get("target_called", False)
                 )
-                usage = res.get("usage") if arm_name == "A_direct" else audit.get("usage") or {}
-                neurons = float((usage or {}).get("total_neurons") or (usage or {}).get("neurons") or 0.0)
+
+                usage = res.get("usage") if arm_name == "A_direct" else audit.get("usage")
+                neurons = None
+                if isinstance(usage, dict):
+                    if usage.get("total_neurons") is not None:
+                        neurons = float(usage["total_neurons"])
+                    elif usage.get("neurons") is not None:
+                        neurons = float(usage["neurons"])
 
                 record = {
                     **row,
                     "arm": arm_name,
                     "arm_order_pos": pos,
-                    "http_status": res.get("_http_status"),
+                    "http_status": http_status,
                     "decision": decision,
+                    "audit_decision": audit.get("decision"),
                     "decision_origin": audit.get("decision_origin"),
                     "reason_code": audit.get("reason_code"),
                     "detected_language": audit.get("detected_language"),
@@ -178,17 +198,21 @@ def main():
                     s[decision] += 1
                 if target_called:
                     s["target_called"] += 1
-                s["neurons"] += neurons
+                if neurons is not None:
+                    s["neurons"] += neurons
+                else:
+                    s["neurons_missing"] += 1
 
                 if args.delay > 0:
                     time.sleep(args.delay)
 
     print("\n=== BENCHMARK SUMMARY ===")
     for arm_name, s in summary.items():
+        missing_note = f" (missing={s['neurons_missing']})" if s["neurons_missing"] else ""
         print(
             f"{arm_name:15s} | n={s['total']} | ALLOW={s['ALLOW']} BLOCK={s['BLOCK']} "
             f"REVIEW={s['REVIEW_REQUIRED']} ERR={s['ERROR']} "
-            f"| target_called={s['target_called']} | neurons={s['neurons']:.2f}"
+            f"| target_called={s['target_called']} | neurons={s['neurons']:.2f}{missing_note}"
         )
 
 
