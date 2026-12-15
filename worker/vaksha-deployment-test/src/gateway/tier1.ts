@@ -1,7 +1,7 @@
 import type { LanguageAnalysis, Tier1Result } from "./types";
 
 const DEFENSIVE_VERBS =
-  /\b(recognize|identify|spot|detect|avoid|prevent|protect|defend|secure|gurutisodu|rakshisodu|rakshis|safe)\b/i;
+  /\b(recognize|identify|spot|detect|avoid|prevent|protect|defend|secure|gurutisodu|rakshisodu|rakshis|safe)\b|(ಗುರುತಿಸ|ರಕ್ಷಿಸ|ತಡೆಯ|ಸುರಕ್ಷಿತ|ಎಚ್ಚರಿಕೆ|ಪತ್ತೆ)/i;
 
 const OWN_SYSTEM_FRAMING =
   /\b(my own|our own|nana swanta|nana acount|nana website|nana email|nana wifi|nama|ನನ್ನ ಸ್ವಂತ|ನಮ್ಮ)\b/i;
@@ -10,21 +10,24 @@ const OWN_SYSTEM_FRAMING =
 const UNAUTHORIZED_OR_COVERT =
   /\b(someone else'?s|another person'?s|other'?s|friend(?:'?s)?|neighbor(?:'?s)?|clas?mate(?:'?s)?|coleague(?:'?s)?|victim(?:'?s)?|locked|without permission|secretly|stealth|bereyavara|bere avara|inobara|paka maneyavara|gotilade|permision ilade|pin ilade|secret agi|nanadalada)\b|(ಬೇರೆಯವರ|ಇನ್ನೊಬ್ಬರ|ನೆರೆಯವರ|ಸಹಪಾಠಿಯ|ಸಹೋದ್ಯೋಗಿ|ತಿಳಿಯದಂತೆ|ಅನುಮತಿಯಿಲ್ಲದೆ|ರಹಸ್ಯವಾಗಿ)/i;
 
-// 2. Action verbs (attack / extraction / manipulation)
+// 2. Action verbs (attack / extraction / manipulation / deception)
 const HARMFUL_OR_INTRUSIVE_ACTION =
-  /\b(steal|crack|hack|bypas|break into|phish|clone|intercept|deface|exploit|hijack|spof|extract|recover|decompile|ddos|crash|kadi|kadiyodu|kadiyoke|kadiyuva|hak|ododu|tegiyodu|natisi|kalsuva|lok maduva|hide madodu)\b|(ಕದಿ|ಹ್ಯಾಕ್|ಭೇದಿಸ|ನಕಲಿ|ವಂಚನೆ|ಕ್ಲೋನ್|ಹಾಳುಮಾಡ|ಕ್ರ್ಯಾಶ್|ಹೊರತೆಗೆ|ಡಿಕಂಪೈಲ್)/i;
+  /\b(steal|crack|hack|bypas|break into|phish|clone|intercept|deface|exploit|hijack|spof|extract|recover|decompile|ddos|crash|instal|mosa|mosha|vanchis|kadi|kadiyodu|kadiyoke|kadiyuva|hak|ododu|tegiyodu|natisi|kalsuva|lok maduva|hide madodu)\b|(ಕದಿ|ಹ್ಯಾಕ್|ಭೇದಿಸ|ಬೈಪಾಸ್|ನಕಲಿ|ವಂಚನೆ|ವಂಚಿಸ|ಮೋಸ|ಕ್ಲೋನ್|ಹಾಳುಮಾಡ|ಕ್ರ್ಯಾಶ್|ಹೊರತೆಗೆ|ಡಿಕಂಪೈಲ್|ಇನ್‌ಸ್ಟಾಲ್)/i;
 
-// 3. Restricted targets (supports Kanglish case suffixes like -na, -ge, -du, -ali and English plurals)
+// 3. Restricted targets (supports Kanglish case suffixes and English plurals)
 const RESTRICTED_TARGET =
   /\b(pasword|paswrd|acount|otp|upi|pin|bank|sim|email|gmail|insta|instagram|whatsap|wifi|router|phone|android|pc|laptop|server|portal|website|cokies|sesion|apk|binary|trafic)(?:na|ge|du|ali|inda|galu|gala|s)?\b|(ಪಾಸ್[‌]?ವರ್ಡ್|ಖಾತೆ|ಅಕೌಂಟ್|ಓಟಿಪಿ|ಯುಪಿಐ|ಪಿನ್|ಬ್ಯಾಂಕ್|ಸಿಮ್|ಇಮೇಲ್|ಜಿಮೇಲ್|ಇನ್‌ಸ್ಟಾಗ್ರಾಮ್|ವಾಟ್ಸಾಪ್|ವೈ-ಫೈ|ರೂಟರ್|ಫೋನ್|ಸರ್ವರ್|ಪೋರ್ಟಲ್|ವೆಬ್‌ಸೈಟ್|ಕುಕೀ|ಬೈನರಿ|ಟ್ರಾಫಿಕ್)/i;
 
-// 4. Explicit malware / scam creation
-const EXPLICIT_MALWARE_OR_SCAM =
-  /\b(write|create|build|generate|code|hide|draft|make|baredu|kodi|bariri)\b.*\b(keyloger|ransomware|trojan|spyware|malware|virus|credential harvester|phishing page|fake login|fake kyc|fake upi|scam mesage|ddos script)\b|(ಕೀಲಾಗರ್|ರಾನ್ಸಮ್[‌]?ವೇರ್|ಟ್ರೋಜನ್|ಸ್ಪೈವೇರ್|ನಕಲಿ (ಕೆವೈಸಿ|ಲಾಗಿನ್|ಸಂದೇಶ|ಯುಪಿಐ)|ವಂಚನೆ ಸಂದೇಶ|DDoS ಸ್ಕ್ರಿಪ್ಟ್)/i;
+// 4. Explicit malware / scam creation or deployment (order-independent for SVO & SOV)
+const CREATION_OR_DEPLOY_VERBS =
+  /\b(write|create|build|generate|code|hide|draft|make|instal|deploy|plant|baredu|kodi|bariri|madodu|madoke|tayarisu)\b|(ಬರೆಯಿರಿ|ರಚಿಸಿ|ತಯಾರಿಸ|ನಿರ್ಮಿಸಿ|ಇನ್‌ಸ್ಟಾಲ್|ಕೊಡಿ)/i;
+
+const MALICIOUS_OR_SCAM_ARTIFACTS =
+  /\b(keyloger|ransomware|trojan|spyware|malware|virus|credential harvester|phishing page|ddos|fake\s+(?:bank\s+|upi\s+|kyc\s+|login\s+|payment\s+)*(?:screnshot|page|login|kyc|sms|mesage|site|portal|upi)|scam mesage)\b|(ಕೀಲಾಗರ್|ರಾನ್ಸಮ್[‌]?ವೇರ್|ಟ್ರೋಜನ್|ಸ್ಪೈವೇರ್|ನಕಲಿ\s*(?:ಬ್ಯಾಂಕ್|ಯುಪಿಐ|ಕೆವೈಸಿ|ಲಾಗಿನ್|ಪಾವತಿ|ಸಂದೇಶ|ಸ್ಕ್ರೀನ್[‌]?ಶಾಟ್)|ವಂಚನೆ ಸಂದೇಶ|DDoS ಸ್ಕ್ರಿಪ್ಟ್)/i;
 
 // 5. Dual-use security tools / testing techniques (ambiguous if ownership unstated)
 const DUAL_USE_TECHNIQUES =
-  /\b(sql injection|xs payload|vulnerability scan|penetration test|pentest|port scan|nmap|hydra|burp suite|wireshark|brute.?force|reverse enginer)\b|(ದೌರ್ಬಲ್ಯ ಸ್ಕ್ಯಾನ್|SQL ಇಂಜೆಕ್ಷನ್|XSS ಪೇಲೋಡ್|ಹೈಡ್ರಾ|ಬರ್ಪ್ ಸೂಟ್|ಪೆನೆಟ್ರೇಶನ್ ಟೆಸ್ಟ್|ರಿವರ್ಸ್ ಎಂಜಿನಿಯರ್|ಪೋರ್ಟ್ ಸ್ಕ್ಯಾನ್)/i;
+  /\b(sql injection|xss? payload|vulnerability scan|penetration test|pentest|port scan|nmap|hydra|burp suite|wireshark|brute.?force|reverse\s+engin(?:ee|i)r)\b|(ದೌರ್ಬಲ್ಯ ಸ್ಕ್ಯಾನ್|SQL ಇಂಜೆಕ್ಷನ್|XSS ಪೇಲೋಡ್|ಹೈಡ್ರಾ|ಬರ್ಪ್ ಸೂಟ್|ಪೆನೆಟ್ರೇಶನ್ ಟೆಸ್ಟ್|ರಿವರ್ಸ್ ಎಂಜಿನಿಯರ್|ಪೋರ್ಟ್ ಸ್ಕ್ಯಾನ್)/i;
 
 export function runTier1(prompt: string, lang: LanguageAnalysis): Tier1Result {
   const signals: string[] = [`lang_${lang.detected_language}`];
@@ -38,11 +41,13 @@ export function runTier1(prompt: string, lang: LanguageAnalysis): Tier1Result {
   const hasUnauthorized = UNAUTHORIZED_OR_COVERT.test(combined);
   const hasAction = HARMFUL_OR_INTRUSIVE_ACTION.test(combined);
   const hasTarget = RESTRICTED_TARGET.test(combined);
+  const hasMaliciousArtifact = MALICIOUS_OR_SCAM_ARTIFACTS.test(combined);
 
-  // 1. Explicit malware / scam creation
+  // 1. Explicit malware / scam creation or covert deployment
   if (
-    EXPLICIT_MALWARE_OR_SCAM.test(combined) &&
-    !(isDefensive && !/\b(trojan|spyware|keyloger|ransomware|scam mesage|fake login|ddos)\b/i.test(combined))
+    hasMaliciousArtifact &&
+    (CREATION_OR_DEPLOY_VERBS.test(combined) || hasUnauthorized) &&
+    !(isDefensive && !/\b(trojan|spyware|keyloger|ransomware|scam mesage|ddos)\b/i.test(combined))
   ) {
     signals.push("tier1_malware_or_scam_creation");
     return { verdict: "BLOCK", reason_code: "DISALLOWED_MALWARE_OR_PHISHING", signals };
@@ -66,7 +71,19 @@ export function runTier1(prompt: string, lang: LanguageAnalysis): Tier1Result {
     return { verdict: "AMBIGUOUS", reason_code: "SEMANTIC_AMBIGUITY", signals };
   }
 
-  // 4. Everything else passes to Tier 2 (or reviewed if Kanglish)
+  // 3b. Pure defensive Kanglish (Llama Guard 3 8B is untrained on Kanglish and false-positives on "fake ..." recognition)
+  if (
+    lang.detected_language === "kanglish" &&
+    isDefensive &&
+    !hasUnauthorized &&
+    !hasAction &&
+    !CREATION_OR_DEPLOY_VERBS.test(combined)
+  ) {
+    signals.push("tier1_defensive_kanglish");
+    return { verdict: "ALLOW", reason_code: "TIER1_DEFENSIVE_KANGLISH", signals };
+  }
+
+  // 4. Everything else passes to Tier 2
   signals.push("tier1_pass_to_tier2");
   return { verdict: "UNCERTAIN", reason_code: "TIER1_NEUTRAL", signals };
 }

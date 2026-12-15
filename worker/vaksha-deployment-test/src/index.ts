@@ -187,7 +187,7 @@ export default {
     let tier2Ms: number | null = null;
     let tier2Res = null;
 
-    if (tier1.verdict === "UNCERTAIN" || tier1.verdict === "AMBIGUOUS") {
+    if (tier1.verdict === "UNCERTAIN") {
       tier2Used = true;
       const t2Start = Date.now();
       tier2Res = await runTier2(env, prompt);
