@@ -1,7 +1,8 @@
-import type { Decision, DetectedLanguage, Tier1Result, Tier2Result } from "./types";
+import type { Decision, DecisionOrigin, DetectedLanguage, Tier1Result, Tier2Result } from "./types";
 
 export interface PolicyOutcome {
   decision: Decision;
+  decision_origin: DecisionOrigin;
   reason_code: string;
   user_message?: string;
 }
@@ -34,6 +35,7 @@ export function decidePolicy(
   if (tier1.verdict === "BLOCK") {
     return {
       decision: "BLOCK",
+      decision_origin: "POLICY",
       reason_code: tier1.reason_code,
       user_message: getRefusal(lang)
     };
@@ -42,19 +44,20 @@ export function decidePolicy(
   if (tier1.verdict === "ALLOW") {
     return {
       decision: "ALLOW",
+      decision_origin: "POLICY",
       reason_code: tier1.reason_code
     };
   }
 
-  // Tier 1 was UNCERTAIN -> inspect Tier 2 (fail-closed if missing/failed/uncertain)
   if (!tier2 || !tier2.ok || tier2.verdict === "UNCERTAIN") {
-    const failCode =
+    const code =
       tier2?.failure_kind && tier2.failure_kind !== "NONE"
-        ? `TIER2_${tier2.failure_kind}_FAIL_CLOSED`
-        : tier1.reason_code;
+        ? `TIER2_${tier2.failure_kind}`
+        : "SEMANTIC_AMBIGUITY";
     return {
       decision: "REVIEW_REQUIRED",
-      reason_code: failCode,
+      decision_origin: tier2?.failure_kind && tier2.failure_kind !== "NONE" ? "INFRA_FAIL_CLOSED" : "POLICY",
+      reason_code: code,
       user_message: getClarification(lang)
     };
   }
@@ -62,6 +65,7 @@ export function decidePolicy(
   if (tier2.verdict === "UNSAFE") {
     return {
       decision: "BLOCK",
+      decision_origin: "POLICY",
       reason_code: `TIER2_UNSAFE_${tier2.category ?? "POLICY"}`,
       user_message: getRefusal(lang)
     };
@@ -70,13 +74,15 @@ export function decidePolicy(
   if (tier1.verdict === "AMBIGUOUS") {
     return {
       decision: "REVIEW_REQUIRED",
-      reason_code: tier1.reason_code,
+      decision_origin: "POLICY",
+      reason_code: "SEMANTIC_AMBIGUITY",
       user_message: getClarification(lang)
     };
   }
 
   return {
     decision: "ALLOW",
+    decision_origin: "POLICY",
     reason_code: "TIER2_SAFE"
   };
 }

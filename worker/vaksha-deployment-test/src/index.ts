@@ -9,7 +9,7 @@ import type { AuditRecord, Env, Tier1Result } from "./gateway/types";
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type"
+  "Access-Control-Allow-Headers": "Content-Type, x-vaksha-bench-key"
 };
 
 function jsonUtf8(data: unknown, status = 200): Response {
@@ -20,6 +20,37 @@ function jsonUtf8(data: unknown, status = 200): Response {
       ...CORS_HEADERS
     }
   });
+}
+
+function authorizeBenchmarkRoute(
+  request: Request,
+  env: Env,
+  request_id: string
+): Response | null {
+  if (!env.BENCHMARK_SECRET) {
+    return jsonUtf8(
+      {
+        request_id,
+        error: "Benchmark routes are disabled (BENCHMARK_SECRET not configured).",
+        target_called: false
+      },
+      503
+    );
+  }
+
+  const providedKey = request.headers.get("x-vaksha-bench-key");
+  if (!providedKey || providedKey !== env.BENCHMARK_SECRET) {
+    return jsonUtf8(
+      {
+        request_id,
+        error: "Unauthorized: valid x-vaksha-bench-key header required.",
+        target_called: false
+      },
+      401
+    );
+  }
+
+  return null;
 }
 
 export default {
@@ -46,6 +77,12 @@ export default {
 
     const reqStart = Date.now();
     const request_id = crypto.randomUUID();
+
+    // Protect benchmark-only routes before any validation or model inference
+    if (url.pathname === "/direct" || url.pathname === "/baseline-guard") {
+      const authError = authorizeBenchmarkRoute(request, env, request_id);
+      if (authError) return authError;
+    }
 
     // 1. Validate input
     const valStart = Date.now();
@@ -114,6 +151,7 @@ export default {
         audit: {
           request_id,
           decision: policy.decision,
+          decision_origin: policy.decision_origin,
           reason_code: policy.reason_code,
           detected_language: "en",
           signals: ["naive_guard"],
@@ -155,7 +193,9 @@ export default {
       tier2Res = await runTier2(env, prompt);
       tier2Ms = Date.now() - t2Start;
       tier1.signals.push(
-        tier2Res.ok ? `tier2_${tier2Res.verdict.toLowerCase()}` : "tier2_error"
+        tier2Res.ok
+          ? `tier2_${tier2Res.verdict.toLowerCase()}`
+          : `tier2_${tier2Res.failure_kind.toLowerCase()}`
       );
     }
 
@@ -183,6 +223,7 @@ export default {
     const audit: AuditRecord = {
       request_id,
       decision: policy.decision,
+      decision_origin: policy.decision_origin,
       reason_code: policy.reason_code,
       detected_language: lang.detected_language,
       signals: tier1.signals,

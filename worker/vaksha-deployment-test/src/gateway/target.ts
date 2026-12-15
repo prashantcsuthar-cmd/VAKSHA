@@ -54,9 +54,11 @@ export async function callTargetModel(env: Env, prompt: string): Promise<TargetC
 
     return { ok: true, answer, usage };
   } catch (err: any) {
-    const msg = err?.message === "TARGET_TIMEOUT"
-      ? "Target model timed out."
-      : "Target inference unavailable or quota exhausted.";
+    const rawMsg = err instanceof Error ? err.message : String(err ?? "Unknown error");
+    const msg =
+      rawMsg === "TARGET_TIMEOUT"
+        ? "Target model timed out."
+        : `Target error: ${rawMsg.slice(0, 200)}`;
     return { ok: false, answer: null, usage: null, error: msg };
   } finally {
     clearTimeout(timer);

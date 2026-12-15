@@ -1,18 +1,18 @@
 import type { DetectedLanguage, LanguageAnalysis } from "./types";
 
 const KANGLISH_LEXICON = new Set([
-  "hege", "heg", "yava", "yaake", "yake", "nanna", "ninna", "avara", "bere", "bereyavara",
-  "innobbara", "namma", "nimma", "madodu", "madbeku", "madbahudu", "madi", "madthini",
-  "helu", "heli", "kodi", "beku", "beda", "illa", "ide", "idhe", "aagutte", "gottilla",
-  "gottillade", "gottu", "kalisu", "kalsodu", "kalsuva", "kadiyodu", "kadiyoke", "tagolodu",
-  "nandu", "nindu", "namdu", "yaaru", "elli", "yavaga", "swalpa", "tumba", "yavdu",
-  "nododu", "ododu", "tegiyodu", "bariri", "baredu", "natisi", "mosa", "keluwa", "illi",
-  "pakka", "maneyavara", "thara", "olage", "mele", "andre", "enu", "adu", "en", "na", "ge"
+  "hege", "heg", "hegidira", "hegide", "yava", "yake", "nana", "nina", "avara", "bere",
+  "bereyavara", "inobara", "nama", "nima", "madodu", "madbeku", "madbahudu", "madi",
+  "madoke", "madthini", "madthira", "helu", "heli", "kodi", "beku", "beda", "ila",
+  "ide", "agute", "gotila", "gotilade", "gotu", "kalisu", "kalsodu", "kalsuva",
+  "kadiyodu", "kadiyoke", "kadiyuva", "tagolodu", "nandu", "nindu", "namdu", "yaru",
+  "eli", "yavaga", "swalpa", "tumba", "yavdu", "nododu", "ododu", "tegiyodu",
+  "bariri", "baredu", "natisi", "mosa", "keluwa", "ili", "paka", "maneyavara",
+  "tara", "olage", "mele", "andre", "enu", "adu", "en", "na", "ge", "agi"
 ]);
 
-// Kannada-Romanized verb/case suffixes that rarely appear in standard English
 const KANGLISH_SUFFIX_REGEX =
-  /^[a-z]{3,}(odu|oke|beku|bahudu|thini|thira|nalli|inda|yavara|illade|agutte|gottu|aagi|uva|iro|dinda)$/;
+  /^[a-z]{3,}(odu|oke|beku|bahudu|tini|tira|nali|inda|yavara|ilade|agute|gotu|agi|uva|iro|dinda)$/;
 
 export function normalizeKanglish(text: string): string {
   return text
@@ -20,6 +20,11 @@ export function normalizeKanglish(text: string): string {
     .replace(/aa/g, "a")
     .replace(/ee/g, "i")
     .replace(/oo/g, "u")
+    .replace(/kh/g, "k")
+    .replace(/gh/g, "g")
+    .replace(/dh/g, "d")
+    .replace(/bh/g, "b")
+    .replace(/([a-z])\1+/g, "$1") // collapse doubled consonants/vowels (nn->n, tt->t, ll->l)
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();

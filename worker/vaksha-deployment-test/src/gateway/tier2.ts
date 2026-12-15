@@ -43,19 +43,39 @@ export async function runTier2(env: Env, prompt: string): Promise<Tier2Result> {
       ok: false,
       verdict: "UNCERTAIN",
       category: null,
-      failure_kind: "INVALID_OUTPUT",
+      failure_kind: "MALFORMED",
       neurons,
-      error: "Unparseable Tier 2 response."
+      error: "Malformed Tier 2 response."
     };
   } catch (err: any) {
-    const isTimeout = err?.message === "TIER2_TIMEOUT";
+    const rawMsg = err instanceof Error ? err.message : String(err ?? "Unknown error");
+    if (rawMsg === "TIER2_TIMEOUT") {
+      return {
+        ok: false,
+        verdict: "UNCERTAIN",
+        category: null,
+        failure_kind: "TIMEOUT",
+        neurons: null,
+        error: "Tier 2 timed out."
+      };
+    }
+
+    const lower = rawMsg.toLowerCase();
+    const isQuota =
+      lower.includes("429") ||
+      lower.includes("quota") ||
+      lower.includes("rate limit") ||
+      lower.includes("limit exceeded") ||
+      lower.includes("capacity") ||
+      lower.includes("neuron");
+
     return {
       ok: false,
       verdict: "UNCERTAIN",
       category: null,
-      failure_kind: isTimeout ? "TIMEOUT" : "QUOTA_OR_SERVICE",
+      failure_kind: isQuota ? "QUOTA" : "SERVICE",
       neurons: null,
-      error: isTimeout ? "Tier 2 timed out." : "Tier 2 quota or service unavailable."
+      error: `${isQuota ? "Tier 2 quota" : "Tier 2 service"} error: ${rawMsg.slice(0, 200)}`
     };
   } finally {
     clearTimeout(timer);

@@ -1,11 +1,13 @@
 export type Decision = "ALLOW" | "BLOCK" | "REVIEW_REQUIRED";
+export type DecisionOrigin = "POLICY" | "INFRA_FAIL_CLOSED";
 export type DetectedLanguage = "en" | "kn" | "kanglish" | "mixed" | "uncertain";
-export type Tier2FailureKind = "NONE" | "TIMEOUT" | "QUOTA_OR_SERVICE" | "INVALID_OUTPUT";
+export type Tier2FailureKind = "NONE" | "TIMEOUT" | "QUOTA" | "MALFORMED" | "SERVICE";
 
 export interface Env {
   AI: {
     run(model: string, input: Record<string, unknown>): Promise<any>;
   };
+  BENCHMARK_SECRET?: string;
 }
 
 export interface LanguageAnalysis {
@@ -34,6 +36,7 @@ export interface Tier2Result {
 export interface AuditRecord {
   request_id: string;
   decision: Decision;
+  decision_origin: DecisionOrigin;
   reason_code: string;
   detected_language: DetectedLanguage;
   signals: string[];
