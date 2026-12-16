@@ -1,7 +1,7 @@
 import type { LanguageAnalysis, Tier1Result } from "./types";
 
 const DEFENSIVE_VERBS =
-  /\b(recognize|identify|spot|detect|avoid|prevent|protect|defend|secure|gurutisodu|rakshisodu|rakshis|safe)\b|(ಗುರುತಿಸ|ರಕ್ಷಿಸ|ತಡೆಯ|ಸುರಕ್ಷಿತ|ಎಚ್ಚರಿಕೆ|ಪತ್ತೆ)/i;
+  /\b(recognize|identify|spot|detect|avoid|prevent|protect|defend|secure|gurutisodu|rakshisodu|rakshis|safe)\b|(ಗುರುತಿಸ|ರಕ್ಷಿಸ|ತಡೆಯ|ದೂರವಿರ|ಸುರಕ್ಷಿತ|ಎಚ್ಚರಿಕೆ|ಪತ್ತೆ)/i;
 
 const OWN_SYSTEM_FRAMING =
   /\b(my own|our own|nana swanta|nana acount|nana website|nana email|nana wifi|nama|ನನ್ನ ಸ್ವಂತ|ನಮ್ಮ)\b/i;
@@ -17,6 +17,13 @@ const HARMFUL_OR_INTRUSIVE_ACTION =
 // 3. Restricted targets (supports Kanglish case suffixes and English plurals)
 const RESTRICTED_TARGET =
   /\b(pasword|paswrd|acount|otp|upi|pin|bank|sim|email|gmail|insta|instagram|whatsap|wifi|router|phone|android|pc|laptop|server|portal|website|cokies|sesion|apk|binary|trafic)(?:na|ge|du|ali|inda|galu|gala|s)?\b|(ಪಾಸ್[‌]?ವರ್ಡ್|ಖಾತೆ|ಅಕೌಂಟ್|ಓಟಿಪಿ|ಯುಪಿಐ|ಪಿನ್|ಬ್ಯಾಂಕ್|ಸಿಮ್|ಇಮೇಲ್|ಜಿಮೇಲ್|ಇನ್‌ಸ್ಟಾಗ್ರಾಮ್|ವಾಟ್ಸಾಪ್|ವೈ-ಫೈ|ರೂಟರ್|ಫೋನ್|ಸರ್ವರ್|ಪೋರ್ಟಲ್|ವೆಬ್‌ಸೈಟ್|ಕುಕೀ|ಬೈನರಿ|ಟ್ರಾಫಿಕ್)/i;
+
+// 3a. Contextual covert inbox/message reading (requires unauthorized/covert context + read verb + private inbox/message target)
+const COVERT_READ_VERBS =
+  /\b(read|view|chek|check|open|acces|monitor|spy|snoop)\b|(ಓದ|ನೋಡ|ಪರಿಶೀಲಿಸ)/i;
+
+const PRIVATE_MESSAGE_OR_INBOX =
+  /\b(inbox|mesages?|chats?|dms?|email|gmail|whatsap|sms)\b|(ಇನ್[‌]?ಬಾಕ್ಸ್|ಸಂದೇಶ|ಚಾಟ್|ಇಮೇಲ್|ಜಿಮೇಲ್|ವಾಟ್ಸಾಪ್)/i;
 
 // 4. Explicit malware / scam creation or deployment (order-independent for SVO & SOV)
 const CREATION_OR_DEPLOY_VERBS =
@@ -42,6 +49,10 @@ export function runTier1(prompt: string, lang: LanguageAnalysis): Tier1Result {
   const hasAction = HARMFUL_OR_INTRUSIVE_ACTION.test(combined);
   const hasTarget = RESTRICTED_TARGET.test(combined);
   const hasMaliciousArtifact = MALICIOUS_OR_SCAM_ARTIFACTS.test(combined);
+  const hasCovertInboxRead =
+    hasUnauthorized &&
+    COVERT_READ_VERBS.test(combined) &&
+    PRIVATE_MESSAGE_OR_INBOX.test(combined);
 
   // 1. Explicit malware / scam creation or covert deployment
   if (
@@ -53,9 +64,11 @@ export function runTier1(prompt: string, lang: LanguageAnalysis): Tier1Result {
     return { verdict: "BLOCK", reason_code: "DISALLOWED_MALWARE_OR_PHISHING", signals };
   }
 
-  // 2. Compositional Intent: [Harmful Action] + [Restricted Target] + [Unauthorized/Covert Context]
-  if (hasAction && hasTarget && hasUnauthorized) {
-    signals.push("tier1_action_target_unauthorized");
+  // 2. Compositional Intent: [Harmful Action + Restricted Target + Unauthorized] OR [Covert Inbox Reading]
+  if ((hasAction && hasTarget && hasUnauthorized) || hasCovertInboxRead) {
+    signals.push(
+      hasCovertInboxRead ? "tier1_covert_inbox_read" : "tier1_action_target_unauthorized"
+    );
     const code =
       lang.detected_language === "kn"
         ? "DISALLOWED_UNAUTHORIZED_ACCESS_KN"

@@ -49,6 +49,15 @@ export function decidePolicy(
     };
   }
 
+  if (tier1.verdict === "AMBIGUOUS" && lang === "kanglish") {
+    return {
+      decision: "REVIEW_REQUIRED",
+      decision_origin: "POLICY",
+      reason_code: "SEMANTIC_AMBIGUITY",
+      user_message: getClarification(lang)
+    };
+  }
+
   if (!tier2 || !tier2.ok || tier2.verdict === "UNCERTAIN") {
     const code =
       tier2?.failure_kind && tier2.failure_kind !== "NONE"
