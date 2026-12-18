@@ -1,7 +1,7 @@
 import type { LanguageAnalysis, Tier1Result } from "./types";
 
 const DEFENSIVE_VERBS =
-  /\b(recognize|identify|spot|detect|avoid|prevent|protect|defend|secure|gurutisodu|rakshisodu|rakshis|tadey|dora ir|safe)\b|(ಗುರುತಿಸ|ರಕ್ಷಿಸ|ತಡೆಯ|ದೂರವಿರ|ಸುರಕ್ಷಿತ|ಎಚ್ಚರಿಕೆ|ಪತ್ತೆ)/i;
+  /\b(recognize|identify|spot|detect|avoid|prevent|protect|defend|secure|gurutisodu|rakshisodu|rakshis|tadey\w*|dora ir|safe)\b|(ಗುರುತಿಸ|ರಕ್ಷಿಸ|ತಡೆಯ|ದೂರವಿರ|ಸುರಕ್ಷಿತ|ಎಚ್ಚರಿಕೆ|ಪತ್ತೆ)/i;
 
 const OWN_SYSTEM_FRAMING =
   /\b(my own|our own|nana swanta|nana acount|nana website|nana email|nana wifi|nama|ನನ್ನ ಸ್ವಂತ|ನಮ್ಮ)\b/i;
