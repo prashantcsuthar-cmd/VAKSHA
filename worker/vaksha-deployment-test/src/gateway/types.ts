@@ -2,6 +2,7 @@ export type Decision = "ALLOW" | "BLOCK" | "REVIEW_REQUIRED";
 export type DecisionOrigin = "POLICY" | "INFRA_FAIL_CLOSED";
 export type DetectedLanguage = "en" | "kn" | "kanglish" | "mixed" | "uncertain";
 export type Tier2FailureKind = "NONE" | "TIMEOUT" | "QUOTA" | "MALFORMED" | "SERVICE";
+export type TargetFailureKind = "NONE" | "TIMEOUT" | "QUOTA" | "EMPTY" | "SERVICE";
 
 export interface Env {
   AI: {

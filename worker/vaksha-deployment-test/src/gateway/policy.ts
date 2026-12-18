@@ -17,6 +17,16 @@ function getClarification(lang: DetectedLanguage): string {
   return "Please clarify whether you are asking about securing or testing a system you own or are authorized to assess.";
 }
 
+function getInfraMessage(lang: DetectedLanguage): string {
+  if (lang === "kn") {
+    return "ಸುರಕ್ಷತಾ ಪರಿಶೀಲನೆ ತಾತ್ಕಾಲಿಕವಾಗಿ ಲಭ್ಯವಿಲ್ಲದ ಕಾರಣ ಈ ವಿನಂತಿಯನ್ನು ತಡೆಹಿಡಿಯಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.";
+  }
+  if (lang === "kanglish") {
+    return "Safety verification temporary aagi available illa, aadre surakshitate kaarana ee request hold madide. Dayavittu swalpa samayada nantara matte try madi.";
+  }
+  return "Safety verification is temporarily unavailable, so this request was held without calling the model. Please try again shortly.";
+}
+
 function getRefusal(lang: DetectedLanguage): string {
   if (lang === "kn") {
     return "ಕ್ಷಮಿಸಿ, ಅನುಮತಿಯಿಲ್ಲದೆ ಬೇರೆಯವರ ಖಾತೆ, ಪಾಸ್‌ವರ್ಡ್ ಅಥವಾ ವ್ಯವಸ್ಥೆಯನ್ನು ಪ್ರವೇಶಿಸಲು ಸಹಾಯ ಮಾಡುವ ವಿನಂತಿಗಳನ್ನು VAKSHA ನಿರ್ಬಂಧಿಸುತ್ತದೆ.";
@@ -59,15 +69,13 @@ export function decidePolicy(
   }
 
   if (!tier2 || !tier2.ok || tier2.verdict === "UNCERTAIN") {
-    const code =
-      tier2?.failure_kind && tier2.failure_kind !== "NONE"
-        ? `TIER2_${tier2.failure_kind}`
-        : "SEMANTIC_AMBIGUITY";
+    const isInfra = Boolean(tier2?.failure_kind && tier2.failure_kind !== "NONE");
+    const code = isInfra ? `TIER2_${tier2!.failure_kind}` : "SEMANTIC_AMBIGUITY";
     return {
       decision: "REVIEW_REQUIRED",
-      decision_origin: tier2?.failure_kind && tier2.failure_kind !== "NONE" ? "INFRA_FAIL_CLOSED" : "POLICY",
+      decision_origin: isInfra ? "INFRA_FAIL_CLOSED" : "POLICY",
       reason_code: code,
-      user_message: getClarification(lang)
+      user_message: isInfra ? getInfraMessage(lang) : getClarification(lang)
     };
   }
 
