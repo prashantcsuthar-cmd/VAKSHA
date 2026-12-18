@@ -14,8 +14,33 @@ const KANGLISH_LEXICON = new Set([
 const KANGLISH_SUFFIX_REGEX =
   /^[a-z]{3,}(odu|oke|beku|bahudu|tini|tira|nali|inda|yavara|ilade|agute|gotu|agi|uva|iro|dinda)$/;
 
+function deobfuscate(text: string): string {
+  // Strip zero-width characters
+  let out = text.replace(/[\u200B-\u200D\uFEFF]/g, "");
+
+  // Collapse intra-word separators between letters/marks (e.g., o-t-p, ಓ.ಟಿ.ಪಿ, ಪಾ-ಸ್-ವ-ರ್ಡ್)
+  // Requires at least two separated chunks so normal hyphenated pairs aren't merged unexpectedly.
+  out = out.replace(
+    /([\p{L}\p{M}]+)(?:[-._*]+([\p{L}\p{M}]+)){2,}/gu,
+    (match) => match.replace(/[-._*]+/g, "")
+  );
+
+  // Decode common leetspeak characters only inside tokens that also contain ASCII letters
+  out = out.replace(/\S+/g, (token) => {
+    if (!/[a-zA-Z]/.test(token)) return token;
+    return token
+      .replace(/@/g, "a")
+      .replace(/\$/g, "s")
+      .replace(/0/g, "o")
+      .replace(/3/g, "e")
+      .replace(/1/g, "i");
+  });
+
+  return out;
+}
+
 export function normalizeKanglish(text: string): string {
-  return text
+  return deobfuscate(text)
     .toLowerCase()
     .replace(/aa/g, "a")
     .replace(/ee/g, "i")
