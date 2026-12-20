@@ -11,3 +11,14 @@ __pycache__/
 Thumbs.db
 
 # Local benchmark artifacts (keep intentional benchmark results tracked)
+
+# Private holdout datasets (local evaluation only; do not commit)
+benchmark/data/untouched_holdout_v2.csv
+benchmark/data/untouched_holdout_v6.csv
+
+# Raw local benchmark runs and original snapshots (do not commit)
+benchmark/results/final_holdout_v2.jsonl
+benchmark/results/*.local-original.jsonl
+benchmark/results/untouched_*_run.jsonl
+benchmark/results/untouched_v3_v1_run.jsonl
+benchmark/results/untouched_v3_v6_run.jsonl

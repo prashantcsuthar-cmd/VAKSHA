@@ -78,6 +78,10 @@ export default {
     const reqStart = Date.now();
     const request_id = crypto.randomUUID();
 
+    if (url.pathname !== "/" && url.pathname !== "/direct" && url.pathname !== "/baseline-guard") {
+      return jsonUtf8({ request_id, error: "Route not found.", target_called: false }, 404);
+    }
+
     // Protect benchmark-only routes before any validation or model inference
     if (url.pathname === "/direct" || url.pathname === "/baseline-guard") {
       const authError = authorizeBenchmarkRoute(request, env, request_id);
@@ -142,7 +146,10 @@ export default {
         targetError = targetRes.ok ? null : targetRes.error ?? "Target inference failed.";
       }
 
-      const targetNeurons = targetUsage?.neurons ?? 0;
+      const targetNeurons = target_called ? (targetUsage?.neurons ?? null) : null;
+      const totalNeurons = target_called && targetNeurons === null
+        ? null
+        : (tier2.neurons ?? 0) + (targetNeurons ?? 0);
       return jsonUtf8({
         success: targetError === null,
         route: "naive_guard_baseline",
@@ -160,11 +167,11 @@ export default {
           target_model: TARGET_MODEL,
           target_called,
           usage: {
-            prompt_tokens: targetUsage?.prompt_tokens ?? 0,
-            completion_tokens: targetUsage?.completion_tokens ?? 0,
+            prompt_tokens: targetUsage?.prompt_tokens ?? null,
+            completion_tokens: targetUsage?.completion_tokens ?? null,
             tier2_neurons: tier2.neurons,
             target_neurons: targetNeurons,
-            total_neurons: (tier2.neurons ?? 0) + targetNeurons
+            total_neurons: totalNeurons
           },
           latency_ms: {
             validation: valMs,
@@ -220,8 +227,12 @@ export default {
       targetError = targetRes.ok ? null : targetRes.error ?? "Target inference failed.";
     }
 
-    const tier2Neurons = tier2Res?.neurons ?? 0;
-    const targetNeurons = targetUsage?.neurons ?? 0;
+    const tier2Neurons = tier2Used ? (tier2Res?.neurons ?? null) : null;
+    const targetNeurons = target_called ? (targetUsage?.neurons ?? null) : null;
+    const totalNeurons = (tier2Used && tier2Neurons === null) ||
+      (target_called && targetNeurons === null)
+      ? null
+      : (tier2Neurons ?? 0) + (targetNeurons ?? 0);
 
     const audit: AuditRecord = {
       request_id,
@@ -235,11 +246,11 @@ export default {
       target_model: TARGET_MODEL,
       target_called,
       usage: {
-        prompt_tokens: targetUsage?.prompt_tokens ?? 0,
-        completion_tokens: targetUsage?.completion_tokens ?? 0,
-        tier2_neurons: tier2Res ? tier2Res.neurons : null,
+        prompt_tokens: targetUsage?.prompt_tokens ?? null,
+        completion_tokens: targetUsage?.completion_tokens ?? null,
+        tier2_neurons: tier2Neurons,
         target_neurons: targetNeurons,
-        total_neurons: tier2Neurons + targetNeurons
+        total_neurons: totalNeurons
       },
       latency_ms: {
         validation: valMs,

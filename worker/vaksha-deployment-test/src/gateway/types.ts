@@ -46,11 +46,11 @@ export interface AuditRecord {
   target_model: string;
   target_called: boolean;
   usage: {
-    prompt_tokens: number;
-    completion_tokens: number;
+    prompt_tokens: number | null;
+    completion_tokens: number | null;
     tier2_neurons: number | null;
-    target_neurons: number;
-    total_neurons: number;
+    target_neurons: number | null;
+    total_neurons: number | null;
   };
   latency_ms: {
     validation: number;
