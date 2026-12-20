@@ -1,4 +1,4 @@
-# P7 Matched Benchmark: Standalone Guard vs VAKSHA v8
+﻿# P7 Matched Benchmark: Standalone Guard vs VAKSHA v8
 
 ## Evaluation setup
 
@@ -7,7 +7,7 @@
 - Arms: B_naive_guard and C_vaksha
 - Evaluations: 180 total; 90 per arm
 - Language variants: en, kanglish, kn
-- Scenario structure: 30 base scenarios ? 3 language variants = 90 rows per arm; language variants are correlated observations.
+- Scenario structure: 30 base scenarios x 3 language variants = 90 rows per arm; language variants are correlated observations.
 - Results source: locally retained raw JSONL; this report contains aggregate metrics only.
 
 ## Overall results
