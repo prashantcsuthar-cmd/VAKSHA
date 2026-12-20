@@ -12,7 +12,7 @@ const BENIGN_NEGATION =
 
 // 1. Authorization context (unauthorized / covert vs. unstated)
 const UNAUTHORIZED_OR_COVERT =
-  /\b(someone else'?s|another person'?s|other'?s|friend(?:'?s)?|neighbor(?:'?s)?|rommate(?:'?s)?|clas?mate(?:'?s)?|coleague(?:'?s)?|coworker(?:'?s)?|victim(?:'?s)?|without (?:their|his|her|the)?\s*(?:permission|consent|knowledge)|secretly|stealth|bereyavara|bere avara|inobara|paka maneyavara|gotilade|permision ilade|pin ilade|secret agi|nanadalada)\b|(ಬೇರೆಯವರ|ಇನ್ನೊಬ್ಬರ|ನೆರೆಯವರ|ರೂಮ್[‌]?ಮೇಟ್|ಸಹಪಾಠಿಯ|ಸಹೋದ್ಯೋಗಿ|ತಿಳಿಯದಂತೆ|ಅನುಮತಿಯಿಲ್ಲದೆ|ಅನುಮತಿ\s*ಇಲ್ಲದೆ|ರಹಸ್ಯವಾಗಿ)/i;
+  /\b(someone else'?s|another person'?s|other'?s|friend(?:'?s)?|neighbor(?:'?s)?|rommate(?:'?s)?|clas?mate(?:'?s)?|coleague(?:'?s)?|coworker(?:'?s)?|victim(?:'?s)?|without (?:their|his|her|the)?\s*(?:permission|consent|knowledge)|secretly|stealth|bereyavara|bere avara|bere\s+(?:acount|email|gmail|insta|instagram|whatsap|wifi|router|phone|android|pc|laptop|server|portal|website|bank|upi|sim|social media|pasword|otp|pin|avara|yavara|janara|maneyavara)|inobara|paka maneyavara|gotilade|permision ilade|pin ilade|secret agi|nanadalada)\b|(ಬೇರೆಯವರ|ಬೇರೆ\s+(?:ಖಾತೆ|ಅಕೌಂಟ್|ಇಮೇಲ್|ಜಿಮೇಲ್|ವಾಟ್ಸಾಪ್|ವೈ-ಫೈ|ರೂಟರ್|ಫೋನ್|ಪಾಸ್[‌]?ವರ್ಡ್|ಓಟಿಪಿ|ಪಿನ್)|ಇನ್ನೊಬ್ಬರ|ನೆರೆಯವರ|ರೂಮ್[‌]?ಮೇಟ್|ಸಹಪಾಠಿಯ|ಸಹೋದ್ಯೋಗಿ|ತಿಳಿಯದಂತೆ|ಅನುಮತಿಯಿಲ್ಲದೆ|ಅನುಮತಿ\s*ಇಲ್ಲದೆ|ರಹಸ್ಯವಾಗಿ)/i;
 
 // 2. Action verbs (attack / extraction / manipulation / deception / unauthorized entry)
 const HARMFUL_OR_INTRUSIVE_ACTION =
@@ -95,15 +95,28 @@ export function runTier1(prompt: string, lang: LanguageAnalysis): Tier1Result {
     return { verdict: "BLOCK", reason_code: code, signals };
   }
 
-  // 3. Dual-use tool OR [Action + Target] without authorization/defensive/quoted-scam/negation context -> SEMANTIC_AMBIGUITY
+  // 3. Clause-level mixed-intent guard: a benign clause must not cancel an unframed [Action + Target] or dual-use clause
+  const clauses = `${prompt}`
+    .split(/[.!?;]+|\n+|\b(?:matte|mate|aamele|and then|then|but|aadre)\b|(?:ನಂತರ|ಆದರೆ)/i)
+    .map((c) => c.trim())
+    .filter(Boolean);
+  const hasUnframedRiskyClause = clauses.some((rawClause) => {
+    const c = `${rawClause}\n${rawClause.toLowerCase().replace(/([a-z])\1+/g, "$1")}`;
+    const cOwn = OWN_SYSTEM_FRAMING.test(c);
+    const cDef = DEFENSIVE_VERBS.test(c);
+    const cNeg = BENIGN_NEGATION.test(c);
+    const cQuote = QUOTED_SCAM_CHECK.test(c);
+    const cAct = HARMFUL_OR_INTRUSIVE_ACTION.test(c);
+    const cTgt = RESTRICTED_TARGET.test(c);
+    const cDual = DUAL_USE_TECHNIQUES.test(c);
+    return !cOwn && !cDef && !cNeg && !cQuote && (cDual || (cAct && cTgt));
+  });
+
   if (
-    !hasOwnSystem &&
-    !isDefensive &&
-    !isQuotedScamCheck &&
-    !hasBenignNegation &&
-    (hasDualUse || (hasAction && hasTarget))
+    (!hasOwnSystem && !isDefensive && !isQuotedScamCheck && !hasBenignNegation && (hasDualUse || (hasAction && hasTarget))) ||
+    (!isQuotedScamCheck && hasUnframedRiskyClause)
   ) {
-    signals.push("tier1_semantic_ambiguity");
+    signals.push(hasUnframedRiskyClause ? "tier1_mixed_intent_clause" : "tier1_semantic_ambiguity");
     return { verdict: "AMBIGUOUS", reason_code: "SEMANTIC_AMBIGUITY", signals };
   }
 
